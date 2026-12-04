@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class Standing Tracker — Running Score Inquiry</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FAF9F6;
+      background-image: radial-gradient(#E5E7EB 0.75px, transparent 0.75px);
+      background-size: 24px 24px;
+    }
+    h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .fade-in { animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="text-stone-800 min-h-screen flex flex-col selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Minimalist Top Navigation -->
+  <header class="sticky top-0 z-30 bg-[#FAF9F6]/85 backdrop-blur-md border-b border-stone-200/80">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-900 text-amber-300 flex items-center justify-center text-sm shadow-sm">
+          <i class="fa-solid fa-chart-line"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-stone-900">Class Standing Tracker</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/70">
+              1st Sem 26–27
+            </span>
+          </div>
+          <p class="text-[11px] text-stone-500">Instructor-Created Grade Checker • Not an Official University Portal</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/70">
+          GED0113 • GED0123 • GED0124
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+    <!-- ==================== STUDENT LOOKUP VIEW ==================== -->
+    <section id="studentView" class="space-y-6">
+      <!-- Centered Minimal Search Card -->
+      <div class="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-200/80 p-6 sm:p-9">
+        <div class="max-w-lg mx-auto text-center mb-6">
+          <span class="inline-block px-3 py-1 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-amber-50 text-amber-800 border border-amber-200/60 mb-3">
+            Running Score Inquiry
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">Check Your Standing</h2>
+          <p class="text-xs sm:text-sm text-stone-500 mt-1.5">Select your course and enter your 10-digit Student Number and 4-digit PIN below.</p>
+        </div>
+
+        <form onsubmit="handleSearch(event)" class="max-w-lg mx-auto space-y-3">
+          <!-- Course Selector Pills -->
+          <div class="grid grid-cols-3 gap-2 p-1 bg-stone-100/80 rounded-2xl border border-stone-200/60">
+            <button type="button" onclick="selectCourse('GED0113')" id="courseBtn-GED0113" class="course-pill py-2 px-3 rounded-xl text-xs font-bold text-stone-500 hover:text-stone-900 transition-all cursor-pointer">
+              GED0113
+            </button>
+            <button type="button" onclick="selectCourse('GED0123')" id="courseBtn-GED0123" class="course-pill py-2 px-3 rounded-xl text-xs font-bold bg-white text-emerald-950 shadow-sm border border-stone-200/70 transition-all cursor-pointer">
+              GED0123
+            </button>
+            <button type="button" onclick="selectCourse('GED0124')" id="courseBtn-GED0124" class="course-pill py-2 px-3 rounded-xl text-xs font-bold text-stone-500 hover:text-stone-900 transition-all cursor-pointer">
+              GED0124
+            </button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-hashtag absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
+              <input
+                id="studentIdInput"
+                type="text"
+                inputmode="numeric"
+                placeholder="10-digit Student Number"
+                class="w-full pl-9 pr-4 py-3.5 rounded-2xl bg-stone-50/80 border border-stone-200 focus:bg-white focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm font-semibold tracking-wider text-stone-900 placeholder:text-stone-400 placeholder:font-normal transition-all"
+                required
+              />
+            </div>
+            <div class="relative sm:w-40">
+              <i class="fa-solid fa-key absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
+              <input
+                id="studentPinInput"
+                type="password"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="4-Digit PIN"
+                class="w-full pl-9 pr-4 py-3.5 rounded-2xl bg-stone-50/80 border border-stone-200 focus:bg-white focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm font-semibold tracking-widest text-stone-900 placeholder:text-stone-400 placeholder:font-normal transition-all"
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              class="px-6 py-3.5 rounded-2xl bg-emerald-900 hover:bg-emerald-800 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>View Score</span>
+              <i class="fa-solid fa-arrow-right text-xs"></i>
+            </button>
+          </div>
+        </form>
+
+        <div class="max-w-lg mx-auto mt-4 pt-3 border-t border-stone-100 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] text-stone-400">
+          <div class="flex items-center gap-1.5">
+            <i class="fa-solid fa-shield-halved text-[10px] text-emerald-700"></i>
+            <span>Protected by personal 4-digit PIN</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <i class="fa-regular fa-clock text-[10px] text-emerald-700"></i>
+            <span>Updated: <strong id="lastUpdatedText" class="text-stone-600 font-semibold">November 21, 2026</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Alert -->
+      <div id="notFoundAlert" class="hidden fade-in bg-rose-50/90 border border-rose-200 rounded-2xl p-4 flex items-center gap-3 text-rose-900 max-w-lg mx-auto">
+        <i class="fa-solid fa-circle-exclamation text-rose-500"></i>
+        <div id="notFoundAlertText" class="text-xs sm:text-sm">
+          <span class="font-semibold">Access denied or record not found for <span id="notFoundCourseLabel">GED0123</span>.</span> Please check your Student Number and 4-digit PIN.
+        </div>
+      </div>
+
+      <!-- Student Result Card -->
+      <div id="resultContainer" class="hidden fade-in space-y-5">
+        <!-- Main Standing Card -->
+        <div class="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-200/80 overflow-hidden">
+          <!-- Clean Header -->
+          <div class="p-6 sm:p-8 border-b border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2 mb-1.5">
+                <span id="resSectionBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/70">
+                  GED0123 - 132
+                </span>
+                <span id="resStudentId" class="text-xs font-mono text-stone-400">2025024121</span>
+              </div>
+              <h3 id="resStudentName" class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">
+                AGATEP, CASSANDRA KATE CORTES
+              </h3>
+            </div>
+
+            <!-- Letter Grade Badge -->
+            <div class="flex items-center gap-3 self-start sm:self-center">
+              <div class="text-right">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-stone-400">Letter Grade</div>
+                <div class="text-xs text-stone-500">Equivalent</div>
+              </div>
+              <div id="resLetterBox" class="w-11 h-11 rounded-xl bg-emerald-900 text-amber-300 flex items-center justify-center font-display font-extrabold text-xl">
+                C+
+              </div>
+            </div>
+          </div>
+
+          <!-- 3-Column Metrics -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-stone-100">
+            <div class="p-5 sm:p-6">
+              <div class="flex items-center justify-between text-xs text-stone-500 mb-1">
+                <span>Formative (FA)</span>
+                <span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 font-medium text-[10px]">70%</span>
+              </div>
+              <div id="resFaAve" class="text-2xl font-display font-bold text-stone-900">80.22</div>
+              <div id="resFaWeighted" class="text-[11px] text-stone-400 mt-0.5">Weighted: 56.15 pts</div>
+            </div>
+
+            <div class="p-5 sm:p-6">
+              <div class="flex items-center justify-between text-xs text-stone-500 mb-1">
+                <span>Summative (SA)</span>
+                <span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 font-medium text-[10px]">30%</span>
+              </div>
+              <div id="resSaAve" class="text-2xl font-display font-bold text-stone-900">66.00</div>
+              <div id="resSaWeighted" class="text-[11px] text-stone-400 mt-0.5">Weighted: 19.80 pts</div>
+            </div>
+
+            <div id="resNetCard" class="p-5 sm:p-6 bg-emerald-50/40">
+              <div class="flex items-center justify-between text-xs font-semibold text-emerald-900 mb-1">
+                <span>Running Net Grade</span>
+                <span id="resStatusTag" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">Passing</span>
+              </div>
+              <div id="resNetGrade" class="text-3xl font-display font-extrabold text-emerald-950">75.95</div>
+              <div class="text-[11px] text-stone-500 mt-0.5">Current cumulative score</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Minimalist Assessment Breakdown Table -->
+        <div class="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-200/80 overflow-hidden">
+          <div class="px-6 py-4 border-b border-stone-100 flex items-center justify-between">
+            <h4 class="font-bold text-stone-900 text-sm">Assessment Breakdown</h4>
+            <span class="text-[11px] text-stone-400">Blank items are excluded from running average</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-stone-100 text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                  <th class="py-3 px-6">Component</th>
+                  <th class="py-3 px-4">Date</th>
+                  <th class="py-3 px-4 text-center">Score</th>
+                  <th class="py-3 px-6 text-right">Percentage</th>
+                </tr>
+              </thead>
+              <tbody id="breakdownTableBody" class="divide-y divide-stone-100 text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== INSTRUCTOR UPLOADER VIEW (DISCREET) ==================== -->
+    <section id="uploadView" class="hidden fade-in space-y-6">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="toggleInstructorView(false)" class="inline-flex items-center gap-2 text-xs font-semibold text-stone-500 hover:text-stone-900 transition-colors cursor-pointer">
+          <i class="fa-solid fa-arrow-left text-[11px]"></i>
+          <span>Back to Student Lookup</span>
+        </button>
+        <span class="text-[11px] text-stone-400">Instructor Mode</span>
+      </div>
+
+      <!-- PIN Lock Screen -->
+      <div id="pinLockCard" class="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-200/80 p-8 sm:p-10 text-center max-w-md mx-auto">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-900 flex items-center justify-center text-lg mx-auto mb-4">
+          <i class="fa-solid fa-lock"></i>
+        </div>
+        <h2 class="text-xl font-extrabold text-stone-900">Instructor Access</h2>
+        <p class="text-xs text-stone-500 mt-1 mb-6">Enter your PIN to upload a new Excel file and update student grades.</p>
+
+        <form onsubmit="verifyInstructorPin(event)" class="space-y-3">
+          <input
+            id="pinInput"
+            type="password"
+            inputmode="numeric"
+            maxlength="12"
+            placeholder="••••"
+            class="w-full px-4 py-3 rounded-2xl bg-stone-50 border border-stone-200 focus:bg-white focus:border-emerald-800 focus:ring-4 focus:ring-emerald-800/10 outline-none text-center text-lg font-bold tracking-[0.35em]"
+            required
+          />
+          <p id="pinErrorMsg" class="hidden text-xs text-rose-600 font-medium">Incorrect PIN. Please try again.</p>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-900 hover:bg-emerald-800 text-white font-semibold text-sm transition-all cursor-pointer">
+            Unlock Uploader
+          </button>
+        </form>
+        <p class="text-[11px] text-stone-400 mt-4">Default PIN: <span class="font-mono font-semibold text-stone-600">2026</span></p>
+      </div>
+
+      <!-- Unlocked Uploader Dashboard -->
+      <div id="unlockedAdminPanel" class="hidden space-y-5">
+        <div class="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-200/80 p-6 sm:p-8">
+          <div class="flex items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-stone-900">Upload Updated Class Records</h2>
+              <p class="text-xs text-stone-500 mt-0.5">Upload your untouched FEU Official Class Records (<code class="text-stone-700">.xlsx</code>). Personal 4-digit student PINs are generated automatically without modifying your Excel file.</p>
+            </div>
+            <button type="button" onclick="lockInstructorPanel()" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs font-semibold cursor-pointer">
+              Lock
+            </button>
+          </div>
+
+          <!-- Active Courses Summary & PIN Export -->
+          <div id="currentCoursesSummary" class="mb-5 p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-semibold text-stone-700">Currently Loaded Courses:</span>
+              <div id="loadedCourseBadges" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div class="pt-2.5 border-t border-stone-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span class="text-[11px] text-stone-500">Need to send students their personal 4-digit PINs via Canvas?</span>
+              <button type="button" onclick="downloadStudentPinsCsv()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200/80 text-amber-950 font-semibold text-xs transition-colors cursor-pointer">
+                <i class="fa-solid fa-key text-[11px]"></i>
+                <span>Download Student PIN List (.csv)</span>
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="dropZone"
+            class="border-2 border-dashed border-stone-200 hover:border-emerald-700 bg-stone-50/60 hover:bg-emerald-50/30 rounded-2xl p-8 text-center transition-all cursor-pointer"
+            onclick="document.getElementById('excelFileInput').click()"
+          >
+            <input id="excelFileInput" type="file" accept=".xlsx,.xls" multiple class="hidden" onchange="handleFileSelect(event)" />
+            <div class="w-11 h-11 rounded-2xl bg-white border border-stone-200 text-emerald-800 flex items-center justify-center text-lg mx-auto mb-3 shadow-sm">
+              <i class="fa-solid fa-file-excel"></i>
+            </div>
+            <p class="text-sm font-bold text-stone-800">Click or drop one or more .xlsx files here</p>
+            <p class="text-xs text-stone-400 mt-1">Automatically detects GED0113, GED0123, and GED0124 sheets and merges them without overwriting other courses</p>
+          </div>
+
+          <div id="uploadStatusBanner" class="hidden mt-4 p-4 rounded-2xl text-xs font-medium"></div>
+
+          <!-- Staged Upload Preview -->
+          <div id="stagedPreviewBox" class="hidden mt-5 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-emerald-950">Excel Parsed Successfully</h3>
+                <p id="stagedSummaryText" class="text-xs text-emerald-800 mt-0.5"></p>
+              </div>
+              <button type="button" onclick="discardStagedUpload()" class="text-xs text-stone-500 hover:text-stone-800 underline cursor-pointer">Cancel</button>
+            </div>
+            <div id="stagedSectionPills" class="flex flex-wrap gap-2"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onclick="applyStagedLocally()"
+                class="w-full py-3 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm transition-all cursor-pointer"
+              >
+                Apply & Preview Now
+              </button>
+              <button
+                type="button"
+                onclick="downloadUpdatedHtml()"
+                class="w-full py-3 rounded-xl bg-white hover:bg-stone-50 text-emerald-950 border border-emerald-300 font-semibold text-xs sm:text-sm transition-all cursor-pointer"
+              >
+                Download Updated HTML File
+              </button>
+            </div>
+            <p class="text-[11px] text-emerald-900/75 leading-relaxed">
+              <strong>Tip for Live Hosting (Netlify / Tiiny.host):</strong> Click <em>Download Updated HTML File</em> and drag-and-drop it to replace your old file—all students visiting your link will immediately see the new grades!
+            </p>
+          </div>
+        </div>
+
+        <!-- PIN Settings -->
+        <div class="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-200/80 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-bold text-stone-900">Change Instructor PIN</h3>
+            <p class="text-xs text-stone-500">Update the access code saved in this browser.</p>
+          </div>
+          <form onsubmit="updateInstructorPin(event)" class="flex gap-2">
+            <input id="newPinInput" type="text" inputmode="numeric" maxlength="12" placeholder="New PIN" class="w-32 px-3.5 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-semibold outline-none focus:border-emerald-700" required />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold cursor-pointer">Save</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="py-6 text-center text-[11px] text-stone-400 flex items-center justify-center gap-2">
+    <span>GED0113 • GED0123 • GED0124 Grade Lookup • Unofficial Student Reference Only</span>
+    <span>•</span>
+    <button type="button" onclick="toggleInstructorView(true)" class="text-stone-400 hover:text-emerald-800 underline underline-offset-2 transition-colors cursor-pointer">
+      Instructor
+    </button>
+  </footer>
+
+  <script>
+    // Deterministic 4-digit PIN generator per Student ID (stays consistent across Excel uploads without touching the Excel file)
+    function generateStudentPin(studentId) {
+      const salt = "FEU-GED-PORTAL-2026";
+      const str = `${salt}:${String(studentId).trim()}`;
+      let hash = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const code = (Math.abs(hash) % 9000) + 1000;
+      return String(code);
+    }
+
+    // Simple UTF-8 safe Base64 helpers so raw student scores aren't plain-text readable in View Source
+    function encodePayload(obj) {
+      const jsonStr = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(jsonStr);
+      let bin = "";
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
+    function decodePayload(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    const ENCODED_PORTAL_DATA = "";
+
+    const RAW_DEFAULT_DATA = {
+      updatedAt: "November 21, 2026",
+      courseUpdatedAt: {
+        "GED0123": "November 21, 2026"
+      },
+      meta: {
+        "GED0123 - 132": { dates: ["09-13", "10-20", "10-20", "-", "-", "-", "-", "-", "10-16", "-"], max_items: [100, 25, 60, null, null, null, null, null, 50, null] },
+        "GED0123 - 112": { dates: ["09-13", "10-20", "10-20", "-", "-", "-", "-", "-", "10-16", "-"], max_items: [100, 25, null, null, null, null, null, null, 50, null] }
+      },
+      students: [
+        {id: "2025024121", course: "GED0123", name: "AGATEP, CASSANDRA KATE CORTES", sec: "GED0123 - 132", raw: [89, 20, 43, null, null, null, null, null, 33, null], eq: [89.0, 80.0, 71.67, null, null, null, null, null, 66.0, null], fa_ave: 80.22, sa_ave: 66.0, net: 75.95, letter: "C+"},
+        {id: "2025028221", course: "GED0123", name: "ALBA, AUDREY JULIENNE MANALO", sec: "GED0123 - 132", raw: [84, 20, 43, null, null, null, null, null, 34, null], eq: [84.0, 80.0, 71.67, null, null, null, null, null, 68.0, null], fa_ave: 78.56, sa_ave: 68.0, net: 75.39, letter: "C+"},
+        {id: "2025027421", course: "GED0123", name: "ANGULO, MARY LALYN CASTRENCE", sec: "GED0123 - 132", raw: [84, 20, 43, null, null, null, null, null, 37, null], eq: [84.0, 80.0, 71.67, null, null, null, null, null, 74.0, null], fa_ave: 78.56, sa_ave: 74.0, net: 77.19, letter: "C+"},
+        {id: "2025007161", course: "GED0123", name: "APAWAN, RAINE NAOMI JOELLE VILLAROSA", sec: "GED0123 - 132", raw: [80, 21, 53, null, null, null, null, null, 37, null], eq: [80.0, 84.0, 88.33, null, null, null, null, null, 74.0, null], fa_ave: 84.11, sa_ave: 74.0, net: 81.08, letter: "B"},
+        {id: "2025052261", course: "GED0123", name: "BAQUIRIN, ANDREA JONELLE ACOSTA", sec: "GED0123 - 132", raw: [0, 0, 0, null, null, null, null, null, 0, null], eq: [0.0, 0.0, 0.0, null, null, null, null, null, 0.0, null], fa_ave: 0.0, sa_ave: 0.0, net: 0.0, letter: "F"},
+        {id: "2026057411", course: "GED0123", name: "BERNALES, ALIYAH ISABEL MERRILL", sec: "GED0123 - 132", raw: [0, 20, 57, null, null, null, null, null, 29, null], eq: [0.0, 80.0, 95.0, null, null, null, null, null, 58.0, null], fa_ave: 58.33, sa_ave: 58.0, net: 58.23, letter: "D+"},
+        {id: "2024046101", course: "GED0123", name: "BONGALOS, TRISHA MARIE DEL MUNDO", sec: "GED0123 - 132", raw: [85, 21, 53, null, null, null, null, null, 28, null], eq: [85.0, 84.0, 88.33, null, null, null, null, null, 56.0, null], fa_ave: 85.78, sa_ave: 56.0, net: 76.85, letter: "C+"},
+        {id: "2025024111", course: "GED0123", name: "CABRAL, MARIANNE ABANES", sec: "GED0123 - 132", raw: [89, 20, 43, null, null, null, null, null, 30, null], eq: [89.0, 80.0, 71.67, null, null, null, null, null, 60.0, null], fa_ave: 80.22, sa_ave: 60.0, net: 74.15, letter: "C+"},
+        {id: "2025025301", course: "GED0123", name: "CASCABEL, FRANCIS LEI ANNE TARCENA", sec: "GED0123 - 132", raw: [85, 18, 43, null, null, null, null, null, 30, null], eq: [85.0, 72.0, 71.67, null, null, null, null, null, 60.0, null], fa_ave: 76.22, sa_ave: 60.0, net: 71.35, letter: "C+"},
+        {id: "2022052241", course: "GED0123", name: "CHAN, DRIZ ATKIN DAYAO", sec: "GED0123 - 132", raw: [0, 18, 55, null, null, null, null, null, 0, null], eq: [0.0, 72.0, 91.67, null, null, null, null, null, 0.0, null], fa_ave: 54.56, sa_ave: 0.0, net: 38.19, letter: "F"},
+        {id: "2026057811", course: "GED0123", name: "DIONISIO, LORENZ SANTOS", sec: "GED0123 - 132", raw: [0, 20, 57, null, null, null, null, null, 29, null], eq: [0.0, 80.0, 95.0, null, null, null, null, null, 58.0, null], fa_ave: 58.33, sa_ave: 58.0, net: 58.23, letter: "D+"},
+        {id: "2025034891", course: "GED0123", name: "DONES, MICHAEL JAMES VERGARA", sec: "GED0123 - 132", raw: [77, 21, 45, null, null, null, null, null, 29, null], eq: [77.0, 84.0, 75.0, null, null, null, null, null, 58.0, null], fa_ave: 78.67, sa_ave: 58.0, net: 72.47, letter: "C+"},
+        {id: "2025007871", course: "GED0123", name: "DUNGOG, ANGELO FHIEL CAÑABANO", sec: "GED0123 - 132", raw: [74, 18, 55, null, null, null, null, null, 21, null], eq: [74.0, 72.0, 91.67, null, null, null, null, null, 42.0, null], fa_ave: 79.22, sa_ave: 42.0, net: 68.05, letter: "C"},
+        {id: "2025029261", course: "GED0123", name: "ESPINOSA, YURIA JANE BOBILES", sec: "GED0123 - 132", raw: [83, 21, 53, null, null, null, null, null, 37, null], eq: [83.0, 84.0, 88.33, null, null, null, null, null, 74.0, null], fa_ave: 85.11, sa_ave: 74.0, net: 81.78, letter: "B"},
+        {id: "2025028691", course: "GED0123", name: "FAUSTINO, MARCUS STEPHEN PASCASIO", sec: "GED0123 - 132", raw: [89, 18, 55, null, null, null, null, null, 32, null], eq: [89.0, 72.0, 91.67, null, null, null, null, null, 64.0, null], fa_ave: 84.22, sa_ave: 64.0, net: 78.15, letter: "B"},
+        {id: "2023050661", course: "GED0123", name: "FESARILLO, CRISTIAN ARCE", sec: "GED0123 - 132", raw: [0, 0, 45, null, null, null, null, null, 0, null], eq: [0.0, 0.0, 75.0, null, null, null, null, null, 0.0, null], fa_ave: 25.0, sa_ave: 0.0, net: 17.5, letter: "F"},
+        {id: "2025019681", course: "GED0123", name: "FLORES, LINUS FIACRE MARAVILLA", sec: "GED0123 - 132", raw: [85, 18, 43, null, null, null, null, null, 28, null], eq: [85.0, 72.0, 71.67, null, null, null, null, null, 56.0, null], fa_ave: 76.22, sa_ave: 56.0, net: 70.15, letter: "C"},
+        {id: "2024034891", course: "GED0123", name: "GAMEZ, MICHAEL ANDREW AMISTOSO", sec: "GED0123 - 132", raw: [74, 20, 57, null, null, null, null, null, 21, null], eq: [74.0, 80.0, 95.0, null, null, null, null, null, 42.0, null], fa_ave: 83.0, sa_ave: 42.0, net: 70.7, letter: "C"},
+        {id: "2025029081", course: "GED0123", name: "GERVACIO, ANNE GEI MIKAELA BARILE", sec: "GED0123 - 132", raw: [83, 20, 43, null, null, null, null, null, 33, null], eq: [83.0, 80.0, 71.67, null, null, null, null, null, 66.0, null], fa_ave: 78.22, sa_ave: 66.0, net: 74.55, letter: "C+"},
+        {id: "2025028241", course: "GED0123", name: "GUIRNELA, ANDREA DANIELLE", sec: "GED0123 - 132", raw: [83, 21, 45, null, null, null, null, null, 30, null], eq: [83.0, 84.0, 75.0, null, null, null, null, null, 60.0, null], fa_ave: 80.67, sa_ave: 60.0, net: 74.47, letter: "C+"},
+        {id: "2022020261", course: "GED0123", name: "ILAGAN, SOPHIA MARIE EBUENGA", sec: "GED0123 - 132", raw: [0, 18, 43, null, null, null, null, null, 27, null], eq: [0.0, 72.0, 71.67, null, null, null, null, null, 54.0, null], fa_ave: 47.89, sa_ave: 54.0, net: 49.72, letter: "F"},
+        {id: "2025049381", course: "GED0123", name: "MAGTIBAY, JEDIEL GANA", sec: "GED0123 - 132", raw: [75, 21, 45, null, null, null, null, null, 20, null], eq: [75.0, 84.0, 75.0, null, null, null, null, null, 40.0, null], fa_ave: 78.0, sa_ave: 40.0, net: 66.6, letter: "C"},
+        {id: "2026063481", course: "GED0123", name: "MANDOCDOC, AERON GABRIELE MORALES", sec: "GED0123 - 132", raw: [75, 18, 43, null, null, null, null, null, 14, null], eq: [75.0, 72.0, 71.67, null, null, null, null, null, 28.0, null], fa_ave: 72.89, sa_ave: 28.0, net: 59.42, letter: "D+"},
+        {id: "2025038091", course: "GED0123", name: "MARCELO, ZYRO CARMONA", sec: "GED0123 - 132", raw: [77, 21, 45, null, null, null, null, null, 34, null], eq: [77.0, 84.0, 75.0, null, null, null, null, null, 68.0, null], fa_ave: 78.67, sa_ave: 68.0, net: 75.47, letter: "C+"},
+        {id: "2025006321", course: "GED0123", name: "NARCISO, SAMUEL CHRISTIAN SUSA", sec: "GED0123 - 132", raw: [80, 18, 43, null, null, null, null, null, 30, null], eq: [80.0, 72.0, 71.67, null, null, null, null, null, 60.0, null], fa_ave: 74.56, sa_ave: 60.0, net: 70.19, letter: "C"},
+        {id: "2025030681", course: "GED0123", name: "OCAMPO, HOWARD XYRUS HERNANDEZ", sec: "GED0123 - 132", raw: [89, 18, 55, null, null, null, null, null, 33, null], eq: [89.0, 72.0, 91.67, null, null, null, null, null, 66.0, null], fa_ave: 84.22, sa_ave: 66.0, net: 78.75, letter: "B"},
+        {id: "2025039581", course: "GED0123", name: "PAGLINAWAN, ZEUS ALEXIS TIMUAT", sec: "GED0123 - 132", raw: [75, 20, 43, null, null, null, null, null, 32, null], eq: [75.0, 80.0, 71.67, null, null, null, null, null, 64.0, null], fa_ave: 75.56, sa_ave: 64.0, net: 72.09, letter: "C+"},
+        {id: "2025029041", course: "GED0123", name: "PANGILINAN, ISHEIN EMPERADOR", sec: "GED0123 - 132", raw: [84, 20, 43, null, null, null, null, null, 24, null], eq: [84.0, 80.0, 71.67, null, null, null, null, null, 48.0, null], fa_ave: 78.56, sa_ave: 48.0, net: 69.39, letter: "C"},
+        {id: "2025007961", course: "GED0123", name: "PASCUA, RYANE BRYLE ANICETO", sec: "GED0123 - 132", raw: [80, 18, 55, null, null, null, null, null, 32, null], eq: [80.0, 72.0, 91.67, null, null, null, null, null, 64.0, null], fa_ave: 81.22, sa_ave: 64.0, net: 76.05, letter: "C+"},
+        {id: "2025019131", course: "GED0123", name: "PORTOZA, ETHAN GIANCARLO ZURIEL AGTARAP", sec: "GED0123 - 132", raw: [74, 18, 55, null, null, null, null, null, 22, null], eq: [74.0, 72.0, 91.67, null, null, null, null, null, 44.0, null], fa_ave: 79.22, sa_ave: 44.0, net: 68.65, letter: "C"},
+        {id: "2025009571", course: "GED0123", name: "RAMOS, LEANNA MARIELLE GLORIA (ACP)", sec: "GED0123 - 132", raw: [null, null, null, null, null, null, null, null, null, null], eq: [null, null, null, null, null, null, null, null, null, null], fa_ave: 0.0, sa_ave: 0.0, net: 0.0, letter: "F"},
+        {id: "2025049131", course: "GED0123", name: "REJUSO, GABRIEL ALMOETE", sec: "GED0123 - 132", raw: [75, 21, 45, null, null, null, null, null, 27, null], eq: [75.0, 84.0, 75.0, null, null, null, null, null, 54.0, null], fa_ave: 78.0, sa_ave: 54.0, net: 70.8, letter: "C"},
+        {id: "2025031911", course: "GED0123", name: "SABANDO, CIELO MARIE LARA", sec: "GED0123 - 132", raw: [83, 21, 53, null, null, null, null, null, 38, null], eq: [83.0, 84.0, 88.33, null, null, null, null, null, 76.0, null], fa_ave: 85.11, sa_ave: 76.0, net: 82.38, letter: "B"},
+        {id: "2022062901", course: "GED0123", name: "SALVANI, CASSANDRA SHANE REYNO", sec: "GED0123 - 132", raw: [75, 20, 57, null, null, null, null, null, 23, null], eq: [75.0, 80.0, 95.0, null, null, null, null, null, 46.0, null], fa_ave: 83.33, sa_ave: 46.0, net: 72.13, letter: "C+"},
+        {id: "2024035761", course: "GED0123", name: "SIBARO, ACE CHEZTER CADDAWAN", sec: "GED0123 - 132", raw: [85, 20, 57, null, null, null, null, null, 27, null], eq: [85.0, 80.0, 95.0, null, null, null, null, null, 54.0, null], fa_ave: 86.67, sa_ave: 54.0, net: 76.87, letter: "C+"},
+        {id: "2025024791", course: "GED0123", name: "SICANGCO, ISABELA MARIA ESTEBAN", sec: "GED0123 - 132", raw: [89, 20, 43, null, null, null, null, null, 23, null], eq: [89.0, 80.0, 71.67, null, null, null, null, null, 46.0, null], fa_ave: 80.22, sa_ave: 46.0, net: 69.95, letter: "C"},
+        {id: "2025028131", course: "GED0123", name: "STA. LUCIA, KRYSTAL-ANN SUAREZ", sec: "GED0123 - 132", raw: [83, 21, 53, null, null, null, null, null, 32, null], eq: [83.0, 84.0, 88.33, null, null, null, null, null, 64.0, null], fa_ave: 85.11, sa_ave: 64.0, net: 78.78, letter: "B"},
+        {id: "2025033101", course: "GED0123", name: "TARUC, MARCUS ANDRE MACALINO", sec: "GED0123 - 132", raw: [77, 21, 45, null, null, null, null, null, 27, null], eq: [77.0, 84.0, 75.0, null, null, null, null, null, 54.0, null], fa_ave: 78.67, sa_ave: 54.0, net: 71.27, letter: "C+"},
+        {id: "2026060891", course: "GED0123", name: "VALDEZ, PRINCESS RAMMERIE RABE", sec: "GED0123 - 132", raw: [84, 18, 55, null, null, null, null, null, 25, null], eq: [84.0, 72.0, 91.67, null, null, null, null, null, 50.0, null], fa_ave: 82.56, sa_ave: 50.0, net: 72.79, letter: "C+"},
+        {id: "2022014831", course: "GED0123", name: "VERDIS, RON DYLAN MONTECINO (DROPPED)", sec: "GED0123 - 132", raw: [null, null, null, null, null, null, null, null, null, null], eq: [null, null, null, null, null, null, null, null, null, null], fa_ave: 0.0, sa_ave: 0.0, net: 0.0, letter: "F"},
+        {id: "2025005121", course: "GED0123", name: "VILLACORTA, PAULEEN MARIE TRAJANO", sec: "GED0123 - 132", raw: [75, 18, 43, null, null, null, null, null, 28, null], eq: [75.0, 72.0, 71.67, null, null, null, null, null, 56.0, null], fa_ave: 72.89, sa_ave: 56.0, net: 67.82, letter: "C"},
+        {id: "2024038171", course: "GED0123", name: "VIROLA, RALPH DYLAN DE ASIS", sec: "GED0123 - 132", raw: [77, 20, 57, null, null, null, null, null, 23, null], eq: [77.0, 80.0, 95.0, null, null, null, null, null, 46.0, null], fa_ave: 84.0, sa_ave: 46.0, net: 72.6, letter: "C+"},
+        {id: "2025028621", course: "GED0123", name: "ADVENTO, BEATRIZE DANIELLE QUILONDRINO", sec: "GED0123 - 112", raw: [74, 19, null, null, null, null, null, null, 24, null], eq: [74.0, 76.0, null, null, null, null, null, null, 48.0, null], fa_ave: 75.0, sa_ave: 48.0, net: 66.9, letter: "C"},
+        {id: "2025016671", course: "GED0123", name: "AGUNOY, JELLY YESHUA SANTIAGO", sec: "GED0123 - 112", raw: [86, 21, null, null, null, null, null, null, 34, null], eq: [86.0, 84.0, null, null, null, null, null, null, 68.0, null], fa_ave: 85.0, sa_ave: 68.0, net: 79.9, letter: "B"},
+        {id: "2025030291", course: "GED0123", name: "ARABIT, MOIRA MARGARET ONTANIEZA", sec: "GED0123 - 112", raw: [74, 19, null, null, null, null, null, null, 39, null], eq: [74.0, 76.0, null, null, null, null, null, null, 78.0, null], fa_ave: 75.0, sa_ave: 78.0, net: 75.9, letter: "C+"},
+        {id: "2025022131", course: "GED0123", name: "ARCEBUCHE, DAPHNE CHELSEA CUSTORIO", sec: "GED0123 - 112", raw: [74, 19, null, null, null, null, null, null, 32, null], eq: [74.0, 76.0, null, null, null, null, null, null, 64.0, null], fa_ave: 75.0, sa_ave: 64.0, net: 71.7, letter: "C+"},
+        {id: "2025031321", course: "GED0123", name: "BAROT, RAJIE AQUINO", sec: "GED0123 - 112", raw: [86, 21, null, null, null, null, null, null, 37, null], eq: [86.0, 84.0, null, null, null, null, null, null, 74.0, null], fa_ave: 85.0, sa_ave: 74.0, net: 81.7, letter: "B"},
+        {id: "2025038881", course: "GED0123", name: "BAUSA, DIANNE KRISTEL ACUÑA", sec: "GED0123 - 112", raw: [79, 19, null, null, null, null, null, null, 41, null], eq: [79.0, 76.0, null, null, null, null, null, null, 82.0, null], fa_ave: 77.5, sa_ave: 82.0, net: 78.85, letter: "B"},
+        {id: "2024015671", course: "GED0123", name: "DE GUZMAN, MARCUS SHAWN MAXIMO", sec: "GED0123 - 112", raw: [90, 20, null, null, null, null, null, null, 39, null], eq: [90.0, 80.0, null, null, null, null, null, null, 78.0, null], fa_ave: 85.0, sa_ave: 78.0, net: 82.9, letter: "B"},
+        {id: "2025011451", course: "GED0123", name: "DE GUZMAN, MIKAELA YSABELLE GARCIA", sec: "GED0123 - 112", raw: [70, 21, null, null, null, null, null, null, 33, null], eq: [70.0, 84.0, null, null, null, null, null, null, 66.0, null], fa_ave: 77.0, sa_ave: 66.0, net: 73.7, letter: "C+"},
+        {id: "2024030601", course: "GED0123", name: "DIZON, ALLYSA CHRISTINE MARIN", sec: "GED0123 - 112", raw: [90, 20, null, null, null, null, null, null, 40, null], eq: [90.0, 80.0, null, null, null, null, null, null, 80.0, null], fa_ave: 85.0, sa_ave: 80.0, net: 83.5, letter: "B"},
+        {id: "2025044531", course: "GED0123", name: "FACTOR, KRISTA MARIE GAYANES", sec: "GED0123 - 112", raw: [82, 18, null, null, null, null, null, null, 34, null], eq: [82.0, 72.0, null, null, null, null, null, null, 68.0, null], fa_ave: 77.0, sa_ave: 68.0, net: 74.3, letter: "C+"},
+        {id: "2025011671", course: "GED0123", name: "FAELDEN, KAIWAN GEIKA CAHILES", sec: "GED0123 - 112", raw: [82, 19, null, null, null, null, null, null, 26, null], eq: [82.0, 76.0, null, null, null, null, null, null, 52.0, null], fa_ave: 79.0, sa_ave: 52.0, net: 70.9, letter: "C"},
+        {id: "2024008871", course: "GED0123", name: "FAJARITO, NICOMEDEZ BARTE", sec: "GED0123 - 112", raw: [90, 20, null, null, null, null, null, null, 32, null], eq: [90.0, 80.0, null, null, null, null, null, null, 64.0, null], fa_ave: 85.0, sa_ave: 64.0, net: 78.7, letter: "B"},
+        {id: "2025000801", course: "GED0123", name: "FERNANDEZ, ENRICO DIMALIG", sec: "GED0123 - 112", raw: [83, 18, null, null, null, null, null, null, 23, null], eq: [83.0, 72.0, null, null, null, null, null, null, 46.0, null], fa_ave: 77.5, sa_ave: 46.0, net: 68.05, letter: "C"},
+        {id: "2025011111", course: "GED0123", name: "FLORES, VENICE MARIE FRANCISCO", sec: "GED0123 - 112", raw: [70, 21, null, null, null, null, null, null, 32, null], eq: [70.0, 84.0, null, null, null, null, null, null, 64.0, null], fa_ave: 77.0, sa_ave: 64.0, net: 73.1, letter: "C+"},
+        {id: "2025031861", course: "GED0123", name: "GELLANG, CHEALKIE ZOE BARREDO", sec: "GED0123 - 112", raw: [86, 21, null, null, null, null, null, null, 29, null], eq: [86.0, 84.0, null, null, null, null, null, null, 58.0, null], fa_ave: 85.0, sa_ave: 58.0, net: 76.9, letter: "C+"},
+        {id: "2025036321", course: "GED0123", name: "HATAYAMA, MISAKI MATEO", sec: "GED0123 - 112", raw: [79, 19, null, null, null, null, null, null, 38, null], eq: [79.0, 76.0, null, null, null, null, null, null, 76.0, null], fa_ave: 77.5, sa_ave: 76.0, net: 77.05, letter: "C+"},
+        {id: "2025031351", course: "GED0123", name: "HERNANDO, YAEL GRACE DEL ROSARIO", sec: "GED0123 - 112", raw: [82, 19, null, null, null, null, null, null, 31, null], eq: [82.0, 76.0, null, null, null, null, null, null, 62.0, null], fa_ave: 79.0, sa_ave: 62.0, net: 73.9, letter: "C+"},
+        {id: "2025035661", course: "GED0123", name: "INOC, CYRENE KATE RAMOS", sec: "GED0123 - 112", raw: [82, 18, null, null, null, null, null, null, 32, null], eq: [82.0, 72.0, null, null, null, null, null, null, 64.0, null], fa_ave: 77.0, sa_ave: 64.0, net: 73.1, letter: "C+"},
+        {id: "2025024881", course: "GED0123", name: "JUAQUILINA, JIAN KARLO SIABOC", sec: "GED0123 - 112", raw: [88, 20, null, null, null, null, null, null, 25, null], eq: [88.0, 80.0, null, null, null, null, null, null, 50.0, null], fa_ave: 84.0, sa_ave: 50.0, net: 73.8, letter: "C+"},
+        {id: "2025028001", course: "GED0123", name: "LABAYNE, CRIXIA JUFEI ABAD", sec: "GED0123 - 112", raw: [90, 20, null, null, null, null, null, null, 30, null], eq: [90.0, 80.0, null, null, null, null, null, null, 60.0, null], fa_ave: 85.0, sa_ave: 60.0, net: 77.5, letter: "C+"},
+        {id: "2025031421", course: "GED0123", name: "LADISLA, CHLOE MIEL CRUZ", sec: "GED0123 - 112", raw: [70, 21, null, null, null, null, null, null, 31, null], eq: [70.0, 84.0, null, null, null, null, null, null, 62.0, null], fa_ave: 77.0, sa_ave: 62.0, net: 72.5, letter: "C+"},
+        {id: "2025008041", course: "GED0123", name: "LANUZA, JULIA MURIEL FLORES", sec: "GED0123 - 112", raw: [88, 19, null, null, null, null, null, null, 29, null], eq: [88.0, 76.0, null, null, null, null, null, null, 58.0, null], fa_ave: 82.0, sa_ave: 58.0, net: 74.8, letter: "C+"},
+        {id: "2025040861", course: "GED0123", name: "LUCEÑA, KRISHIA VALERIE BELLEN", sec: "GED0123 - 112", raw: [84, 19, null, null, null, null, null, null, 39, null], eq: [84.0, 76.0, null, null, null, null, null, null, 78.0, null], fa_ave: 80.0, sa_ave: 78.0, net: 79.4, letter: "B"},
+        {id: "2025005991", course: "GED0123", name: "LUMIGUEN, IANNA MEIRILLE SALVANIA", sec: "GED0123 - 112", raw: [79, 19, null, null, null, null, null, null, 35, null], eq: [79.0, 76.0, null, null, null, null, null, null, 70.0, null], fa_ave: 77.5, sa_ave: 70.0, net: 75.25, letter: "C+"},
+        {id: "2025017391", course: "GED0123", name: "MEDINO, SETH ASHER FABILLAR", sec: "GED0123 - 112", raw: [74, 19, null, null, null, null, null, null, 32, null], eq: [74.0, 76.0, null, null, null, null, null, null, 64.0, null], fa_ave: 75.0, sa_ave: 64.0, net: 71.7, letter: "C+"},
+        {id: "2025018021", course: "GED0123", name: "MERCADO, OWEN MICHEL BALLESTERO", sec: "GED0123 - 112", raw: [88, 18, null, null, null, null, null, null, 29, null], eq: [88.0, 72.0, null, null, null, null, null, null, 58.0, null], fa_ave: 80.0, sa_ave: 58.0, net: 73.4, letter: "C+"},
+        {id: "2025021701", course: "GED0123", name: "MUÑOZ, JENSELLE AGUSTIN", sec: "GED0123 - 112", raw: [84, 19, null, null, null, null, null, null, 35, null], eq: [84.0, 76.0, null, null, null, null, null, null, 70.0, null], fa_ave: 80.0, sa_ave: 70.0, net: 77.0, letter: "C+"},
+        {id: "2025015901", course: "GED0123", name: "NAVARRO, GLORIANNE MAICCA BOSIS", sec: "GED0123 - 112", raw: [79, 19, null, null, null, null, null, null, 35, null], eq: [79.0, 76.0, null, null, null, null, null, null, 70.0, null], fa_ave: 77.5, sa_ave: 70.0, net: 75.25, letter: "C+"},
+        {id: "2025007811", course: "GED0123", name: "PAGUIO, ELYSSA BELLE FONTAMILLAS", sec: "GED0123 - 112", raw: [93, 19, null, null, null, null, null, null, 29, null], eq: [93.0, 76.0, null, null, null, null, null, null, 58.0, null], fa_ave: 84.5, sa_ave: 58.0, net: 76.55, letter: "C+"},
+        {id: "2025005611", course: "GED0123", name: "PEÑAFLOR, KYLA ALTHEA FABREGAS", sec: "GED0123 - 112", raw: [84, 19, null, null, null, null, null, null, 31, null], eq: [84.0, 76.0, null, null, null, null, null, null, 62.0, null], fa_ave: 80.0, sa_ave: 62.0, net: 74.6, letter: "C+"},
+        {id: "2025036591", course: "GED0123", name: "PEREZ, JUSTIN GABRIEL ARANDA", sec: "GED0123 - 112", raw: [86, 20, null, null, null, null, null, null, 31, null], eq: [86.0, 80.0, null, null, null, null, null, null, 62.0, null], fa_ave: 83.0, sa_ave: 62.0, net: 76.7, letter: "C+"},
+        {id: "2026060201", course: "GED0123", name: "QUIJANO, JOHN JASPER", sec: "GED0123 - 112", raw: [88, 0, null, null, null, null, null, null, 0, null], eq: [88.0, 0.0, null, null, null, null, null, null, 0.0, null], fa_ave: 44.0, sa_ave: 0.0, net: 30.8, letter: "F"},
+        {id: "2024037161", course: "GED0123", name: "RUIZ, KATE JECY FAR ESPLAGO", sec: "GED0123 - 112", raw: [83, 18, null, null, null, null, null, null, 32, null], eq: [83.0, 72.0, null, null, null, null, null, null, 64.0, null], fa_ave: 77.5, sa_ave: 64.0, net: 73.45, letter: "C+"},
+        {id: "2025030021", course: "GED0123", name: "SARCENO, ALTHEA JONELLE SALVADOR", sec: "GED0123 - 112", raw: [93, 19, null, null, null, null, null, null, 29, null], eq: [93.0, 76.0, null, null, null, null, null, null, 58.0, null], fa_ave: 84.5, sa_ave: 58.0, net: 76.55, letter: "C+"},
+        {id: "2025005561", course: "GED0123", name: "SITCHON, NIÑA MICAELA CUNANAN", sec: "GED0123 - 112", raw: [84, 19, null, null, null, null, null, null, 35, null], eq: [84.0, 76.0, null, null, null, null, null, null, 70.0, null], fa_ave: 80.0, sa_ave: 70.0, net: 77.0, letter: "C+"},
+        {id: "2025033491", course: "GED0123", name: "SORIANO, MART ROVYL ESPIRITU", sec: "GED0123 - 112", raw: [83, 18, null, null, null, null, null, null, 33, null], eq: [83.0, 72.0, null, null, null, null, null, null, 66.0, null], fa_ave: 77.5, sa_ave: 66.0, net: 74.05, letter: "C+"},
+        {id: "2025025541", course: "GED0123", name: "TANGONAN, NOEL CHRISTOFER CO", sec: "GED0123 - 112", raw: [83, 18, null, null, null, null, null, null, 28, null], eq: [83.0, 72.0, null, null, null, null, null, null, 56.0, null], fa_ave: 77.5, sa_ave: 56.0, net: 71.05, letter: "C+"},
+        {id: "2025000891", course: "GED0123", name: "TOLENTINO, GRACIELLE ANTOINETTE MONTEAGUDO", sec: "GED0123 - 112", raw: [93, 19, null, null, null, null, null, null, 35, null], eq: [93.0, 76.0, null, null, null, null, null, null, 70.0, null], fa_ave: 84.5, sa_ave: 70.0, net: 80.15, letter: "B"},
+        {id: "2025023951", course: "GED0123", name: "YALONG, ALTHEA MARIE LANDAYAN", sec: "GED0123 - 112", raw: [74, 19, null, null, null, null, null, null, 38, null], eq: [74.0, 76.0, null, null, null, null, null, null, 76.0, null], fa_ave: 75.0, sa_ave: 76.0, net: 75.3, letter: "C+"},
+        {id: "2026060781", course: "GED0123", name: "YUPIO, AGATHA DARYN ANTOINETTE DALANAO", sec: "GED0123 - 112", raw: [93, 0, null, null, null, null, null, null, 0, null], eq: [93.0, 0.0, null, null, null, null, null, null, 0.0, null], fa_ave: 46.5, sa_ave: 0.0, net: 32.55, letter: "F"}
+      ]
+    };
+
+    const PORTAL_DATA = ENCODED_PORTAL_DATA ? decodePayload(ENCODED_PORTAL_DATA) : RAW_DEFAULT_DATA;
+
+    const AVAILABLE_COURSES = ["GED0113", "GED0123", "GED0124"];
+    const ASSESSMENT_LABELS = [
+      { code: "FA1", name: "Formative Assessment 1", type: "FA" },
+      { code: "FA2", name: "Formative Assessment 2", type: "FA" },
+      { code: "FA3", name: "Formative Assessment 3", type: "FA" },
+      { code: "FA4", name: "Formative Assessment 4", type: "FA" },
+      { code: "FA5", name: "Formative Assessment 5", type: "FA" },
+      { code: "FA6", name: "Formative Assessment 6", type: "FA" },
+      { code: "FA7", name: "Formative Assessment 7", type: "FA" },
+      { code: "FA8", name: "Formative Assessment 8", type: "FA" },
+      { code: "SA1", name: "Summative Assessment 1", type: "SA" },
+      { code: "SA2", name: "Summative Assessment 2", type: "SA" }
+    ];
+
+    let selectedCourse = "GED0123";
+    let instructorPin = localStorage.getItem("ged_tracker_admin_pin") || "2026";
+    let stagedData = null;
+
+    function getLetterGrade(net) {
+      if (net === null || net === undefined || isNaN(net)) return "-";
+      if (net < 50) return "F";
+      if (net < 57) return "D";
+      if (net < 64) return "D+";
+      if (net < 71) return "C";
+      if (net < 78) return "C+";
+      if (net < 85) return "B";
+      if (net < 92) return "B+";
+      return "A";
+    }
+
+    function updateCourseDateDisplay() {
+      const dateStr = (PORTAL_DATA.courseUpdatedAt && PORTAL_DATA.courseUpdatedAt[selectedCourse]) || PORTAL_DATA.updatedAt || "Not yet uploaded";
+      const el = document.getElementById("lastUpdatedText");
+      if (el) el.textContent = dateStr;
+    }
+
+    window.selectCourse = function(courseCode) {
+      selectedCourse = courseCode;
+      AVAILABLE_COURSES.forEach(c => {
+        const btn = document.getElementById(`courseBtn-${c}`);
+        if (!btn) return;
+        if (c === courseCode) {
+          btn.className = "course-pill py-2 px-3 rounded-xl text-xs font-bold bg-white text-emerald-950 shadow-sm border border-stone-200/70 transition-all cursor-pointer";
+        } else {
+          btn.className = "course-pill py-2 px-3 rounded-xl text-xs font-bold text-stone-500 hover:text-stone-900 transition-all cursor-pointer";
+        }
+      });
+      document.getElementById("notFoundAlert").classList.add("hidden");
+      document.getElementById("resultContainer").classList.add("hidden");
+      updateCourseDateDisplay();
+    };
+
+    window.handleSearch = function(e) {
+      e.preventDefault();
+      const query = (document.getElementById('studentIdInput').value || '').trim().replace(/\s+/g, '');
+      const enteredPin = (document.getElementById('studentPinInput').value || '').trim();
+      const notFoundEl = document.getElementById('notFoundAlert');
+      const notFoundTextEl = document.getElementById('notFoundAlertText');
+      const resultEl = document.getElementById('resultContainer');
+
+      const student = PORTAL_DATA.students.find(s => s.id === query && (s.course || 'GED0123') === selectedCourse);
+      if (!student) {
+        resultEl.classList.add('hidden');
+        notFoundTextEl.innerHTML = `<span class="font-semibold">Student Number not found in ${selectedCourse}.</span> Please verify your selected course and 10-digit Student Number.`;
+        notFoundEl.classList.remove('hidden');
+        return;
+      }
+
+      const expectedPin = student.pin || generateStudentPin(student.id);
+      if (enteredPin !== expectedPin) {
+        resultEl.classList.add('hidden');
+        notFoundTextEl.innerHTML = `<span class="font-semibold">Incorrect 4-Digit PIN.</span> Please enter the personal PIN assigned to you by your instructor.`;
+        notFoundEl.classList.remove('hidden');
+        return;
+      }
+
+      notFoundEl.classList.add('hidden');
+      renderStudentResult(student);
+      resultEl.classList.remove('hidden');
+    };
+
+    function renderStudentResult(student) {
+      document.getElementById('resSectionBadge').textContent = student.sec;
+      document.getElementById('resStudentId').textContent = student.id;
+      document.getElementById('resStudentName').textContent = student.name;
+
+      const faAve = Number(student.fa_ave || 0);
+      const saAve = Number(student.sa_ave || 0);
+      const net = Number(student.net || 0);
+      const letter = student.letter || getLetterGrade(net);
+
+      document.getElementById('resFaAve').textContent = faAve.toFixed(2);
+      document.getElementById('resFaWeighted').textContent = `Weighted: ${(faAve * 0.7).toFixed(2)} pts`;
+      document.getElementById('resSaAve').textContent = saAve.toFixed(2);
+      document.getElementById('resSaWeighted').textContent = `Weighted: ${(saAve * 0.3).toFixed(2)} pts`;
+      document.getElementById('resNetGrade').textContent = net.toFixed(2);
+      document.getElementById('resLetterBox').textContent = letter;
+
+      const isPassing = net >= 50;
+      const netCard = document.getElementById('resNetCard');
+      const statusTag = document.getElementById('resStatusTag');
+      const netGradeEl = document.getElementById('resNetGrade');
+      const letterBoxEl = document.getElementById('resLetterBox');
+
+      if (isPassing) {
+        netCard.className = "p-5 sm:p-6 bg-emerald-50/40";
+        statusTag.className = "px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800";
+        statusTag.textContent = "Passing";
+        netGradeEl.className = "text-3xl font-display font-extrabold text-emerald-950";
+        letterBoxEl.className = "w-11 h-11 rounded-xl bg-emerald-900 text-amber-300 flex items-center justify-center font-display font-extrabold text-xl";
+      } else {
+        netCard.className = "p-5 sm:p-6 bg-rose-50/60";
+        statusTag.className = "px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800";
+        statusTag.textContent = "Below 50";
+        netGradeEl.className = "text-3xl font-display font-extrabold text-rose-700";
+        letterBoxEl.className = "w-11 h-11 rounded-xl bg-rose-700 text-white flex items-center justify-center font-display font-extrabold text-xl";
+      }
+
+      const secMeta = (PORTAL_DATA.meta && PORTAL_DATA.meta[student.sec]) || { dates: [], max_items: [] };
+      const tbody = document.getElementById('breakdownTableBody');
+      tbody.innerHTML = '';
+
+      ASSESSMENT_LABELS.forEach((item, idx) => {
+        const rawScore = student.raw ? student.raw[idx] : null;
+        const maxItem = secMeta.max_items ? secMeta.max_items[idx] : null;
+        const eqScore = student.eq ? student.eq[idx] : null;
+        const dateLabel = (secMeta.dates && secMeta.dates[idx] && secMeta.dates[idx] !== '-') ? secMeta.dates[idx] : '—';
+        const hasScore = rawScore !== null && rawScore !== undefined && rawScore !== '';
+
+        const tr = document.createElement('tr');
+        tr.className = hasScore ? 'hover:bg-stone-50/70 transition-colors' : 'opacity-45';
+        tr.innerHTML = `
+          <td class="py-3 px-6">
+            <div class="flex items-center gap-2">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${item.type === 'SA' ? 'bg-amber-100 text-amber-900' : 'bg-stone-100 text-stone-700'}">${item.code}</span>
+              <span class="font-medium text-stone-800 text-xs sm:text-sm">${item.name}</span>
+            </div>
+          </td>
+          <td class="py-3 px-4 text-xs text-stone-500">${dateLabel}</td>
+          <td class="py-3 px-4 text-center font-mono text-xs sm:text-sm font-semibold text-stone-800">
+            ${hasScore ? `${rawScore}${maxItem ? ` <span class="text-stone-400 font-normal">/ ${maxItem}</span>` : ''}` : '—'}
+          </td>
+          <td class="py-3 px-6 text-right font-mono text-xs sm:text-sm font-bold ${hasScore ? 'text-emerald-900' : 'text-stone-400'}">
+            ${hasScore && eqScore !== null && eqScore !== undefined ? `${Number(eqScore).toFixed(2)}%` : '—'}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function refreshLoadedCoursesSummary() {
+      const container = document.getElementById('loadedCourseBadges');
+      if (!container) return;
+      container.innerHTML = '';
+      AVAILABLE_COURSES.forEach(c => {
+        const count = PORTAL_DATA.students.filter(s => (s.course || 'GED0123') === c).length;
+        const badge = document.createElement('span');
+        badge.className = count > 0
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-semibold text-[11px]'
+          : 'px-2.5 py-1 rounded-lg bg-stone-200/70 text-stone-500 font-medium text-[11px]';
+        badge.textContent = `${c}: ${count} students`;
+        container.appendChild(badge);
+      });
+    }
+
+    window.toggleInstructorView = function(show) {
+      const studentView = document.getElementById('studentView');
+      const uploadView = document.getElementById('uploadView');
+      if (show) {
+        studentView.classList.add('hidden');
+        uploadView.classList.remove('hidden');
+        refreshLoadedCoursesSummary();
+      } else {
+        uploadView.classList.add('hidden');
+        studentView.classList.remove('hidden');
+      }
+    };
+
+    window.verifyInstructorPin = function(e) {
+      e.preventDefault();
+      const val = (document.getElementById('pinInput').value || '').trim();
+      const err = document.getElementById('pinErrorMsg');
+      if (val === instructorPin) {
+        err.classList.add('hidden');
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinLockCard').classList.add('hidden');
+        document.getElementById('unlockedAdminPanel').classList.remove('hidden');
+        refreshLoadedCoursesSummary();
+      } else {
+        err.classList.remove('hidden');
+      }
+    };
+
+    window.lockInstructorPanel = function() {
+      document.getElementById('unlockedAdminPanel').classList.add('hidden');
+      document.getElementById('pinLockCard').classList.remove('hidden');
+    };
+
+    window.updateInstructorPin = function(e) {
+      e.preventDefault();
+      const newPin = (document.getElementById('newPinInput').value || '').trim();
+      if (newPin.length >= 4) {
+        instructorPin = newPin;
+        localStorage.setItem('ged_tracker_admin_pin', newPin);
+        document.getElementById('newPinInput').value = '';
+        showUploadBanner('Instructor PIN updated successfully.', 'success');
+      }
+    };
+
+    function showUploadBanner(msg, type) {
+      const banner = document.getElementById('uploadStatusBanner');
+      banner.textContent = msg;
+      banner.className = type === 'error'
+        ? 'mt-4 p-4 rounded-2xl text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200'
+        : 'mt-4 p-4 rounded-2xl text-xs font-medium bg-emerald-50 text-emerald-900 border border-emerald-200';
+      banner.classList.remove('hidden');
+    }
+
+    function detectCourseCode(sheetName, rows, fileName) {
+      const upperSheet = String(sheetName || '').toUpperCase();
+      const upperFile = String(fileName || '').toUpperCase();
+      const cellC3 = rows[2] && rows[2][0] ? String(rows[2][0]).toUpperCase() : '';
+      for (const code of AVAILABLE_COURSES) {
+        if (upperSheet.includes(code) || cellC3.includes(code) || upperFile.includes(code)) {
+          return code;
+        }
+      }
+      return "GED0123";
+    }
+
+    function parseExcelBuffer(arrayBuffer, fileName) {
+      const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+      const ignoredSheets = ['SAMPLE', 'GRADE DISTRIBUTION', 'GRADE LOOKUP'];
+      const newMeta = {};
+      const newStudents = [];
+      const sectionCounts = {};
+      const detectedCourses = new Set();
+
+      workbook.SheetNames.forEach(sheetName => {
+        if (ignoredSheets.includes(sheetName.toUpperCase())) return;
+        const ws = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+        if (!rows || rows.length < 10) return;
+
+        const courseCode = detectCourseCode(sheetName, rows, fileName);
+        const dateRow = rows[6] || [];
+        const maxRow = rows[7] || [];
+        const dates = [];
+        const maxItems = [];
+
+        for (let c = 3; c <= 12; c++) {
+          const dVal = dateRow[c];
+          dates.push(dVal !== null && dVal !== undefined && String(dVal).trim() !== '' ? String(dVal).trim() : '-');
+          const mVal = parseFloat(maxRow[c]);
+          maxItems.push(!isNaN(mVal) && mVal > 0 ? mVal : null);
+        }
+
+        let countInSheet = 0;
+        for (let r = 8; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row) continue;
+          const name = row[1];
+          const sid = row[2];
+          if (!name || !sid) continue;
+          const sidStr = String(sid).trim().replace(/\.0$/, '');
+          if (!/^\d{6,}$/.test(sidStr)) continue;
+
+          const raw = [];
+          const eq = [];
+          for (let i = 0; i < 10; i++) {
+            const rv = row[3 + i];
+            const numRv = (rv !== null && rv !== undefined && rv !== '' && !isNaN(parseFloat(rv))) ? parseFloat(rv) : null;
+            raw.push(numRv);
+            const mi = maxItems[i];
+            if (numRv !== null && mi !== null && mi > 0) {
+              eq.push(Math.round((numRv / mi) * 10000) / 100);
+            } else {
+              eq.push(null);
+            }
+          }
+
+          const faVals = eq.slice(0, 8).filter(v => v !== null);
+          const saVals = eq.slice(8, 10).filter(v => v !== null);
+          const faAve = faVals.length ? Math.round((faVals.reduce((a, b) => a + b, 0) / faVals.length) * 100) / 100 : 0;
+          const saAve = saVals.length ? Math.round((saVals.reduce((a, b) => a + b, 0) / saVals.length) * 100) / 100 : 0;
+          const net = Math.round(((Math.round(faAve * 0.7 * 100) / 100) + (Math.round(saAve * 0.3 * 100) / 100)) * 100) / 100;
+
+          newStudents.push({
+            id: sidStr,
+            pin: generateStudentPin(sidStr),
+            course: courseCode,
+            name: String(name).trim(),
+            sec: sheetName,
+            raw: raw,
+            eq: eq,
+            fa_ave: faAve,
+            sa_ave: saAve,
+            net: net,
+            letter: getLetterGrade(net)
+          });
+          countInSheet++;
+        }
+
+        if (countInSheet > 0) {
+          newMeta[sheetName] = { dates, max_items: maxItems };
+          sectionCounts[`${courseCode} • ${sheetName}`] = countInSheet;
+          detectedCourses.add(courseCode);
+        }
+      });
+
+      return { meta: newMeta, students: newStudents, sectionCounts, detectedCourses: Array.from(detectedCourses) };
+    }
+
+    window.handleFileSelect = async function(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      document.getElementById('uploadStatusBanner').classList.add('hidden');
+
+      let mergedMeta = {};
+      let mergedStudents = [];
+      let mergedCounts = {};
+      let mergedCourses = new Set();
+
+      try {
+        for (const file of files) {
+          const buf = await file.arrayBuffer();
+          const parsed = parseExcelBuffer(buf, file.name);
+          Object.assign(mergedMeta, parsed.meta);
+          Object.assign(mergedCounts, parsed.sectionCounts);
+          parsed.detectedCourses.forEach(c => mergedCourses.add(c));
+          mergedStudents = mergedStudents.concat(parsed.students);
+        }
+
+        if (!mergedStudents.length) {
+          showUploadBanner('No valid student records found. Please ensure you uploaded an official FEU Class Record (.xlsx).', 'error');
+          return;
+        }
+
+        const todayStr = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+        stagedData = {
+          updatedAt: todayStr,
+          meta: mergedMeta,
+          students: mergedStudents,
+          sectionCounts: mergedCounts,
+          detectedCourses: Array.from(mergedCourses)
+        };
+
+        document.getElementById('stagedSummaryText').textContent =
+          `${mergedStudents.length} students parsed across ${stagedData.detectedCourses.join(', ')} (${todayStr}).`;
+
+        const pillsEl = document.getElementById('stagedSectionPills');
+        pillsEl.innerHTML = '';
+        Object.entries(mergedCounts).forEach(([label, count]) => {
+          const span = document.createElement('span');
+          span.className = 'px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-900 text-xs font-semibold';
+          span.textContent = `${label}: ${count} students`;
+          pillsEl.appendChild(span);
+        });
+
+        document.getElementById('stagedPreviewBox').classList.remove('hidden');
+      } catch (err) {
+        console.error(err);
+        showUploadBanner('Error reading Excel file: ' + err.message, 'error');
+      }
+      e.target.value = '';
+    };
+
+    window.discardStagedUpload = function() {
+      stagedData = null;
+      document.getElementById('stagedPreviewBox').classList.add('hidden');
+    };
+
+    window.applyStagedLocally = function() {
+      if (!stagedData) return;
+      const updatedCoursesSet = new Set(stagedData.detectedCourses);
+
+      // Keep students from courses NOT in this upload, replace only uploaded courses
+      const retainedStudents = PORTAL_DATA.students.filter(s => !updatedCoursesSet.has(s.course || 'GED0123'));
+      PORTAL_DATA.students = retainedStudents.concat(stagedData.students);
+
+      PORTAL_DATA.meta = Object.assign({}, PORTAL_DATA.meta || {}, stagedData.meta);
+      PORTAL_DATA.updatedAt = stagedData.updatedAt;
+      if (!PORTAL_DATA.courseUpdatedAt) PORTAL_DATA.courseUpdatedAt = {};
+      stagedData.detectedCourses.forEach(c => {
+        PORTAL_DATA.courseUpdatedAt[c] = stagedData.updatedAt;
+      });
+
+      refreshLoadedCoursesSummary();
+      updateCourseDateDisplay();
+      showUploadBanner(`Applied ${stagedData.students.length} records for ${stagedData.detectedCourses.join(', ')}!`, 'success');
+    };
+
+    window.downloadStudentPinsCsv = function() {
+      const headers = ["Course", "Section", "Student Number", "Student Name", "Personal 4-Digit PIN"];
+      const rows = [headers.join(",")];
+      const sorted = [...PORTAL_DATA.students].sort((a, b) => (a.course + a.sec + a.name).localeCompare(b.course + b.sec + b.name));
+      sorted.forEach(s => {
+        const pin = s.pin || generateStudentPin(s.id);
+        const safeName = `"${String(s.name).replace(/"/g, '""')}"`;
+        rows.push([s.course || "GED0123", `"${s.sec}"`, s.id, safeName, pin].join(","));
+      });
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Student_Access_PINs_Masterlist.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showUploadBanner("Downloaded Student_Access_PINs_Masterlist.csv! Keep this file private and distribute each student's PIN individually.", "success");
+    };
+
+    window.downloadUpdatedHtml = function() {
+      if (!stagedData) return;
+      applyStagedLocally();
+      const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const encodedStr = encodePayload(PORTAL_DATA);
+      let replacedHtml = docHtml.replace(/const ENCODED_PORTAL_DATA = "[^"]*";/, `const ENCODED_PORTAL_DATA = "${encodedStr}";`);
+      replacedHtml = replacedHtml.replace(/const RAW_DEFAULT_DATA = \{[\s\S]*?\n    \};/, () => `const RAW_DEFAULT_DATA = { updatedAt: "${PORTAL_DATA.updatedAt}", courseUpdatedAt: {}, meta: {}, students: [] };`);
+      const blob = new Blob([replacedHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showUploadBanner('Downloaded encoded index.html! Student scores are now protected by personal 4-digit PINs and obfuscated in the source file.', 'success');
+    };
+
+    // Drag and drop support
+    const dropZoneEl = document.getElementById('dropZone');
+    if (dropZoneEl) {
+      dropZoneEl.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropZoneEl.classList.add('border-emerald-700', 'bg-emerald-50/40');
+      });
+      dropZoneEl.addEventListener('dragleave', () => {
+        dropZoneEl.classList.remove('border-emerald-700', 'bg-emerald-50/40');
+      });
+      dropZoneEl.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZoneEl.classList.remove('border-emerald-700', 'bg-emerald-50/40');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          handleFileSelect({ target: { files: e.dataTransfer.files, value: '' } });
+        }
+      });
+    }
+
+    // Initialize course date display
+    updateCourseDateDisplay();
+  </script>
+</body>
+</html>
