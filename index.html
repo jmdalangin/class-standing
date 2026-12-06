@@ -59,9 +59,9 @@
         <div class="mb-5">
           <label class="block text-xs font-semibold uppercase tracking-wider text-[#6B726E] mb-2">1. Select Course</label>
           <div class="grid grid-cols-3 gap-2" id="courseTabs">
-            <button type="button" onclick="selectCourse('GED0113')" id="tab-GED0113" class="course-pill-inactive py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold transition">GED0113</button>
-            <button type="button" onclick="selectCourse('GED0123')" id="tab-GED0123" class="course-pill-active py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold transition">GED0123</button>
-            <button type="button" onclick="selectCourse('GED0124')" id="tab-GED0124" class="course-pill-inactive py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold transition">GED0124</button>
+            <button type="button" onclick="selectCourse('GED0113')" id="tab-GED0113" class="course-pill-inactive py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer">GED0113</button>
+            <button type="button" onclick="selectCourse('GED0123')" id="tab-GED0123" class="course-pill-active py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer">GED0123</button>
+            <button type="button" onclick="selectCourse('GED0124')" id="tab-GED0124" class="course-pill-inactive py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer">GED0124</button>
           </div>
         </div>
 
@@ -74,7 +74,7 @@
                 type="text"
                 id="studentIdInput"
                 inputmode="numeric"
-                placeholder="e.g., 2025012345"
+                placeholder="e.g., 2026062451"
                 required
                 class="w-full px-4 py-2.5 rounded-xl border border-[#DCD7CE] bg-[#FAF9F6] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1B4332]/20 focus:border-[#1B4332] transition"
               />
@@ -378,14 +378,14 @@
       document.getElementById("resName").textContent = rec.name;
       document.getElementById("resMeta").textContent = "ID: " + rec.id + (rec.section ? " • Section " + rec.section : "");
 
-      const netVal = rec.net !== null && rec.net !== undefined && rec.net !== "" ? Number(rec.net).toFixed(2) : "--";
-      const faVal = rec.fa !== null && rec.fa !== undefined && rec.fa !== "" ? Number(rec.fa).toFixed(2) : "--";
-      const saVal = rec.sa !== null && rec.sa !== undefined && rec.sa !== "" ? Number(rec.sa).toFixed(2) : "--";
+      const netVal = rec.net !== null && rec.net !== undefined && rec.net !== "" && !isNaN(Number(rec.net)) ? Number(rec.net).toFixed(2) : "--";
+      const faVal = rec.fa !== null && rec.fa !== undefined && rec.fa !== "" && !isNaN(Number(rec.fa)) ? Number(rec.fa).toFixed(2) : "--";
+      const saVal = rec.sa !== null && rec.sa !== undefined && rec.sa !== "" && !isNaN(Number(rec.sa)) ? Number(rec.sa).toFixed(2) : "--";
 
       document.getElementById("resFA").textContent = faVal;
       document.getElementById("resSA").textContent = saVal;
       document.getElementById("resNet").textContent = netVal;
-      document.getElementById("resLetter").textContent = getLetterGrade(netVal);
+      document.getElementById("resLetter").textContent = rec.letter || getLetterGrade(netVal);
 
       const list = document.getElementById("breakdownList");
       list.innerHTML = "";
@@ -459,7 +459,7 @@
       msg.classList.remove("hidden");
     }
 
-    // EXCEL PARSER (NON-DESTRUCTIVE)
+    // OFFICIAL FEU EXCEL PARSER (NON-DESTRUCTIVE)
     async function handleExcelUpload(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
@@ -471,27 +471,40 @@
         const workbook = XLSX.read(buffer, { type: "array" });
 
         workbook.SheetNames.forEach(sheetName => {
-          const upperContext = (file.name + " " + sheetName).toUpperCase();
-          let detectedCourse = null;
-          if (upperContext.includes("GED0113")) detectedCourse = "GED0113";
-          else if (upperContext.includes("GED0123")) detectedCourse = "GED0123";
-          else if (upperContext.includes("GED0124")) detectedCourse = "GED0124";
-
-          if (!detectedCourse) return;
-
-          const secMatch = sheetName.match(/-\s*([A-Za-z0-9]+)/);
-          const sectionLabel = secMatch ? secMatch[1] : sheetName;
+          const upperSheet = sheetName.toUpperCase();
+          if (upperSheet === "SAMPLE" || upperSheet.includes("GRADE DISTRIBUTION")) return;
 
           const sheet = workbook.Sheets[sheetName];
           const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-          const parsedStudents = parseClassRecordRows(rows, sectionLabel);
+
+          // Detect course code from sheet name, cell A4 ("Course Code: GED0113"), or filename
+          let detectedCourse = null;
+          const cellCourse = String((rows[3] && rows[3][0]) || "").toUpperCase();
+          const contextStr = (sheetName + " " + cellCourse + " " + file.name).toUpperCase();
+
+          if (contextStr.includes("GED0113")) detectedCourse = "GED0113";
+          else if (contextStr.includes("GED0123")) detectedCourse = "GED0123";
+          else if (contextStr.includes("GED0124")) detectedCourse = "GED0124";
+
+          if (!detectedCourse) return;
+
+          // Detect section number from sheet name ("GED0113 - 24") or cell A5 ("Section Number: 24")
+          let sectionLabel = "";
+          const secMatch = sheetName.match(/-\s*([A-Za-z0-9]+)/);
+          if (secMatch) {
+            sectionLabel = secMatch[1];
+          } else if (rows[4] && rows[4][0]) {
+            sectionLabel = String(rows[4][0]).replace(/section\s*number\s*:\s*/i, "").trim();
+          }
+
+          const parsedStudents = parseFeuClassRecord(rows, sectionLabel);
 
           if (Object.keys(parsedStudents).length > 0) {
             PORTAL_STORE.courses[detectedCourse] = {
               ...PORTAL_STORE.courses[detectedCourse],
               ...parsedStudents
             };
-            importedSummary.push(`${detectedCourse} (${sectionLabel}): ${Object.keys(parsedStudents).length}`);
+            importedSummary.push(`${detectedCourse} (Sec ${sectionLabel || sheetName}): ${Object.keys(parsedStudents).length}`);
           }
         });
       }
@@ -508,73 +521,91 @@
         statusBox.textContent = "Successfully parsed: " + importedSummary.join(" | ") + ". Download updated index.html to publish.";
         statusBox.className = "p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium";
       } else {
-        statusBox.textContent = "No GED0113, GED0123, or GED0124 sheets detected. Check that sheet or file names include the course code.";
+        statusBox.textContent = "No valid student records found in the uploaded file(s).";
         statusBox.className = "p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium";
       }
       statusBox.classList.remove("hidden");
     }
 
-    function parseClassRecordRows(rows, sectionLabel) {
+    function parseFeuClassRecord(rows, sectionLabel) {
+      // Locate the "# | Name | No. of items" header row (usually Row 8 / index 7)
       let headerRowIdx = -1;
-      let idColIdx = -1;
-      let nameColIdx = -1;
-
-      for (let r = 0; r < Math.min(rows.length, 25); r++) {
-        const row = rows[r].map(c => String(c).trim().toLowerCase());
-        const foundId = row.findIndex(c => c.includes("student") && (c.includes("no") || c.includes("id") || c.includes("number")));
-        const foundName = row.findIndex(c => c === "name" || c.includes("student name") || c.includes("full name"));
-        if (foundId !== -1 && foundName !== -1) {
+      for (let r = 0; r < Math.min(rows.length, 20); r++) {
+        const c0 = String((rows[r] && rows[r][0]) || "").trim();
+        const c1 = String((rows[r] && rows[r][1]) || "").trim().toLowerCase();
+        if (c0 === "#" && c1 === "name") {
           headerRowIdx = r;
-          idColIdx = foundId;
-          nameColIdx = foundName;
           break;
         }
       }
 
       if (headerRowIdx === -1) return {};
 
-      const headers = rows[headerRowIdx].map(h => String(h).trim());
-      const subHeaders = (rows[headerRowIdx + 1] || []).map(h => String(h).trim());
+      const labelRow = rows[headerRowIdx - 2] || [];   // Row 6: FA1..FA8, SA1..SA2
+      const itemsRow = rows[headerRowIdx] || [];       // Row 8: No. of items (25, 30...), NET GRADE, LETTER GRADE
+
+      // Find NET GRADE and LETTER GRADE columns dynamically
+      let netColIdx = -1;
+      let letterColIdx = -1;
+      for (let c = 3; c < itemsRow.length; c++) {
+        const cell = String(itemsRow[c] || "").trim().toUpperCase();
+        if (cell === "NET GRADE") netColIdx = c;
+        if (cell === "LETTER GRADE") letterColIdx = c;
+      }
+
+      // In standard FEU template:
+      // Cols 3..10 = FA1..FA8 raw scores, Cols 11..12 = SA1..SA2 raw scores
+      // Cols 25..26 = WEIGHT (%) FA & SA (just before NET GRADE at Col 27)
+      const faWeightCol = netColIdx >= 2 ? netColIdx - 2 : 25;
+      const saWeightCol = netColIdx >= 1 ? netColIdx - 1 : 26;
+
       const result = {};
 
       for (let r = headerRowIdx + 1; r < rows.length; r++) {
         const row = rows[r];
-        const rawId = String(row[idColIdx] || "").trim().replace(/\s+/g, "");
-        const rawName = String(row[nameColIdx] || "").trim();
+        if (!row) continue;
 
-        if (!/^\d{7,12}$/.test(rawId) || !rawName) continue;
+        const rawName = String(row[1] || "").trim();
+        const rawId = String(row[2] || "").trim().replace(/[\s-]+/g, "");
 
-        let fa = null, sa = null, net = null;
+        // Only process rows with a valid student name and 7-12 digit student number
+        if (!rawName || !/^\d{7,12}$/.test(rawId)) continue;
+
         const items = [];
+        for (let c = 3; c <= 12; c++) {
+          const code = String(labelRow[c] || "").trim();
+          const maxItems = itemsRow[c];
+          const rawScore = row[c];
 
-        for (let c = 0; c < headers.length; c++) {
-          if (c === idColIdx || c === nameColIdx) continue;
-          const hTop = headers[c];
-          const hSub = subHeaders[c] || "";
-          const combined = (hTop + " " + hSub).trim();
-          const lower = combined.toLowerCase();
-          const val = row[c];
-
-          if (!combined || lower === "no." || lower === "#") continue;
-
-          if (lower.includes("formative") && (lower.includes("total") || lower.includes("weighted") || lower.includes("%") || lower === "fa")) {
-            fa = val;
-          } else if (lower.includes("summative") && (lower.includes("total") || lower.includes("weighted") || lower.includes("%") || lower === "sa")) {
-            sa = val;
-          } else if (lower.includes("final") || lower.includes("running") || lower.includes("net grade") || lower === "grade") {
-            if (typeof val === "number" || (!isNaN(parseFloat(val)) && val !== "")) net = val;
-          } else if (hTop && !lower.includes("remarks") && !lower.includes("equivalent")) {
-            items.push({ label: hTop, score: val });
+          if (!code) continue;
+          // Skip assessments that haven't been administered yet (no maxItems and blank score)
+          if ((maxItems === "" || maxItems === null || maxItems === undefined) &&
+              (rawScore === "" || rawScore === null || rawScore === undefined)) {
+            continue;
           }
+
+          let formattedScore = "—";
+          if (rawScore !== "" && rawScore !== null && rawScore !== undefined) {
+            formattedScore = (maxItems !== "" && maxItems !== null && maxItems !== undefined && Number(maxItems) > 0)
+              ? `${rawScore} / ${maxItems}`
+              : String(rawScore);
+          }
+          items.push({ label: code, score: formattedScore });
         }
+
+        const faVal = row[faWeightCol];
+        const saVal = row[saWeightCol];
+        const netVal = netColIdx !== -1 ? row[netColIdx] : null;
+        const letterVal = letterColIdx !== -1 ? String(row[letterColIdx] || "").trim() : "";
 
         result[rawId] = {
           id: rawId,
           name: rawName,
           section: sectionLabel,
-          fa,
-          sa,
-          net,
+          fa: faVal,
+          sa: saVal,
+          net: netVal,
+          letter: letterVal,
           items
         };
       }
